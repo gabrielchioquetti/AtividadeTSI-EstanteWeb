@@ -55,15 +55,49 @@ public class SugestaoRepository {
     public void atualizar(Sugestao sugestao) {
         String sql = "UPDATE sugestao SET nome_cliente = ?, livro_sugerido = ? WHERE id = ?";
         jdbcTemplate.update(
-            sql,
-            sugestao.getNomeCliente(),
-            sugestao.getLivroSugerido(),
-            sugestao.getId()
-        );
+                sql,
+                sugestao.getNomeCliente(),
+                sugestao.getLivroSugerido(),
+                sugestao.getId());
     }
 
     public void excluir(Long id) {
         String sql = "DELETE FROM sugestao WHERE id = ?";
         jdbcTemplate.update(sql, id);
+    }
+
+    public List<Sugestao> buscar(String nomeCliente, String livroSugerido) {
+
+        StringBuilder sql = new StringBuilder("SELECT * FROM sugestao WHERE 1 = 1");
+
+        List<Object> parametros = new ArrayList<>();
+
+        if (nomeCliente != null && !nomeCliente.isBlank()) {
+            sql.append(" AND nome_cliente LIKE ? ESCAPE '!'");
+            parametros.add("%" + escaparLike(nomeCliente) + "%");
+        }
+
+        if (livroSugerido != null && !livroSugerido.isBlank()) {
+            sql.append(" AND livro_sugerido LIKE ? ESCAPE '!'");
+            parametros.add("%" + escaparLike(livroSugerido) + "%");
+        }
+
+        List<Map<String, Object>> linhas = jdbcTemplate.queryForList(
+                sql.toString(), parametros.toArray());
+
+        List<Sugestao> resultado = new ArrayList<>();
+
+        for (Map<String, Object> linha : linhas) {
+            resultado.add(Sugestao.deMap(linha));
+        }
+
+        return resultado;
+    }
+
+    // Trata os caracteres especiais utilizados pelo LIKE.
+    private String escaparLike(String valor) {
+        return valor.replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
     }
 }

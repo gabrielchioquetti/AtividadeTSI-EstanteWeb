@@ -1,6 +1,8 @@
 package br.com.estanteweb;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,7 +30,8 @@ public class LivroController {
     public String paginaLivros() {
         String detalheLivro = "Acervo EstanteWeb: ";
         for (Livro livro : livroRepository.listarTodos()) {
-            detalheLivro += livro.getTitulo() + ", de " + livro.getAutor() + ", publicado em " + livro.getAno() + " (R$ " + livro.getPreco() + ") | ";
+            detalheLivro += livro.getTitulo() + ", de " + livro.getAutor() + ", publicado em " + livro.getAno()
+                    + " (R$ " + livro.getPreco() + ") | ";
         }
         return detalheLivro;
     }
@@ -51,13 +54,21 @@ public class LivroController {
 
     @GetMapping("/livros/html")
     public String paginaDesafio(Model model,
-            @RequestParam(required = false) String ordem) {
+            @RequestParam(required = false) String ordem,
+            @RequestParam(required = false) String termo,
+            @RequestParam(required = false) String autor) {
 
-        if (ordem != null && !ordem.isBlank()) {
+        if ((termo == null || termo.isBlank()) && (autor == null || autor.isBlank()) && ordem != null  && !ordem.isBlank()) {
+
             model.addAttribute("livros", livroRepository.listarOrdenadoPor(ordem));
+
         } else {
-            model.addAttribute("livros", livroRepository.listarTodos());
+
+            model.addAttribute("livros", livroRepository.buscar(termo, autor));
         }
+
+        model.addAttribute("termo", termo);
+        model.addAttribute("autor", autor);
 
         return "livros";
     }
@@ -67,13 +78,15 @@ public class LivroController {
         List<Livro> livros = livroRepository.listarAtePreco(precoMaximo);
 
         if (livros.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Nenhum livro encontrado com o preço máximo de: " + precoMaximo);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Nenhum livro encontrado com o preço máximo de: " + precoMaximo);
         }
 
         String detalheLivro = "Acervo EstanteWeb: ";
 
         for (Livro livro : livros) {
-            detalheLivro += livro.getTitulo() + ", de " + livro.getAutor() + ", publicado em " + livro.getAno() + " (R$ " + livro.getPreco() + ") | ";
+            detalheLivro += livro.getTitulo() + ", de " + livro.getAutor() + ", publicado em " + livro.getAno()
+                    + " (R$ " + livro.getPreco() + ") | ";
         }
 
         return ResponseEntity.ok()
